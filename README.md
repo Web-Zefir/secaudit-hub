@@ -1,27 +1,32 @@
 # SecAudit Hub
 
-Локальная платформа непрерывного AppSec. В этом MVP работают фундамент, HttpOnly-аутентификация и промышленный модуль SAST. DAST, IaC и DB Security оставлены как архитектурные заглушки.
+Локальная платформа AppSec. Работают HttpOnly-аутентификация, проекты и модуль SAST: вставленный код и shallow-clone публичного Git.
 
 ## Стек
 
 - Frontend: React, Vite, TypeScript, TanStack Router, TanStack Query, Axios, Radix UI, SCSS Modules
 - Backend: Go, chi, GORM, PostgreSQL через драйвер pgx, JWT в HttpOnly cookie, bcrypt
-- SAST: 12 правил (CWE/OWASP), демо-корпус, вставка кода и shallow-clone публичного Git
+- SAST: правила CWE/OWASP по своему коду или публичному Git-репозиторию
 
 ## Запуск
 
 ```bash
-make up
-make dev
+docker compose -f docker-compose.dev.yml up -d
+cd backend && go run ./cmd/server
+cd frontend && npm install && npm run dev
 ```
+
+Или через Makefile: `make up`, затем `make dev`.
 
 - Интерфейс: http://localhost:5173
 - API: http://localhost:8080/api/health
 - Postgres: `localhost:5432`, база `secaudit`, пользователь и пароль `postgres`
 
-На экране входа есть «Быстрый вход демо-аудитора». JWT не попадает в `localStorage` или `sessionStorage`: сервер кладёт его в cookie `secaudit_session` (`HttpOnly`, `SameSite=Strict`). Vite проксирует `/api` на Go, поэтому cookie остаётся на одном origin.
+Регистрация и вход идут через `/api/auth/register` и `/api/auth/login`. JWT не попадает в `localStorage` или `sessionStorage`: сервер кладёт его в cookie `secaudit_session` (`HttpOnly`, `SameSite=Strict`). Vite проксирует `/api` на Go, поэтому cookie остаётся на одном origin.
 
 `APP_ENV=production` включает `Secure` у cookie. Для локальной разработки флаг выключен.
+
+Перед первым коммитом из корня репозитория один раз выполните `npx husky`, чтобы Git начал вызывать `.husky/pre-commit`.
 
 ## Проверки
 

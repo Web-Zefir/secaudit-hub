@@ -1,4 +1,4 @@
-module github.com/Web-Zefir/secaudit-hub/backend
+module secaudit
 
 go 1.23.0
 

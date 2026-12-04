@@ -10,14 +10,12 @@ import (
 const (
 	RoleAuditor = "auditor"
 
-	ScannerSAST  = "SAST"
-	ScannerDAST  = "DAST"
-	ScannerIaC   = "IAC"
-	ScannerDBSec = "DBSEC"
+	ScannerSAST = "SAST"
+	ScannerSCA  = "SCA"
 
-	TargetDemo   = "DEMO_PRESET"
-	TargetCustom = "CUSTOM_CODE"
-	TargetGit    = "GIT_REPO"
+	TargetCustom   = "CUSTOM_CODE"
+	TargetGit      = "GIT_REPO"
+	TargetLockfile = "LOCKFILE"
 
 	ScanPending   = "PENDING"
 	ScanRunning   = "RUNNING"
@@ -112,6 +110,10 @@ type Finding struct {
 	VulnerableLine    string    `gorm:"type:text" json:"vulnerableLine"`
 	RemediationAdvice string    `gorm:"type:text" json:"remediationAdvice"`
 	FixedCodeSnippet  string    `gorm:"type:text" json:"fixedCodeSnippet"`
+	PackageName       string    `gorm:"size:200" json:"packageName,omitempty"`
+	PackageVersion    string    `gorm:"size:64" json:"packageVersion,omitempty"`
+	AdvisoryID        string    `gorm:"size:64" json:"advisoryId,omitempty"`
+	FixedVersion      string    `gorm:"size:64" json:"fixedVersion,omitempty"`
 	Status            string    `gorm:"size:20;not null;index" json:"status"`
 	CreatedAt         time.Time `json:"createdAt"`
 }

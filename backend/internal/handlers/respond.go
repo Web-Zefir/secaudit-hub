@@ -5,9 +5,9 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/middleware"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/repository"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/service"
+	"secaudit/internal/middleware"
+	"secaudit/internal/repository"
+	"secaudit/internal/service"
 )
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {

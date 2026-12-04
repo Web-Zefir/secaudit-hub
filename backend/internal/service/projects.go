@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/models"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/repository"
+	"secaudit/internal/models"
+	"secaudit/internal/repository"
 )
 
 type ProjectService struct {

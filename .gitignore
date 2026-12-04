@@ -1,3 +1,4 @@
+.husky/_
 bin/
 dist/
 node_modules/

@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/models"
+	"secaudit/internal/models"
 )
 
 func Open(dsn string) (*gorm.DB, error) {

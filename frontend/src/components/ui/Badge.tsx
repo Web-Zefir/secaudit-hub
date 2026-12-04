@@ -9,7 +9,3 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
 export function NeutralBadge({ children }: { children: string }) {
   return <span className={`${styles.badge} ${styles.neutral}`}>{children}</span>;
 }
-
-export function RoadmapBadge() {
-  return <span className={`${styles.badge} ${styles.roadmap}`}>In Roadmap</span>;
-}

@@ -8,9 +8,9 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"gorm.io/gorm"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/config"
-	appmw "github.com/Web-Zefir/secaudit-hub/backend/internal/middleware"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/service"
+	"secaudit/internal/config"
+	appmw "secaudit/internal/middleware"
+	"secaudit/internal/service"
 )
 
 type Deps struct {
@@ -37,10 +37,8 @@ func NewRouter(deps Deps) http.Handler {
 
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/health", dashboard.Health)
-		r.Get("/modules", dashboard.Modules)
 		r.Post("/auth/register", auth.Register)
 		r.Post("/auth/login", auth.Login)
-		r.Post("/auth/demo", auth.Demo)
 		r.Post("/auth/logout", auth.Logout)
 		r.Group(func(r chi.Router) {
 			r.Use(appmw.Authenticate(deps.Config))

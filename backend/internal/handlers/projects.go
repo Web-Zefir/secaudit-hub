@@ -5,7 +5,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/service"
+	"secaudit/internal/service"
 )
 
 type ProjectHandler struct {

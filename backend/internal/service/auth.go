@@ -9,8 +9,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/models"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/repository"
+	"secaudit/internal/models"
+	"secaudit/internal/repository"
 )
 
 var (
@@ -18,10 +18,6 @@ var (
 	ErrInvalidCredentials = errors.New("invalid email or password")
 	ErrInvalidInput       = errors.New("invalid input")
 )
-
-const demoEmail = "auditor@secaudit.local"
-const demoPassword = "AuditorDemo!2026"
-const demoName = "Demo Auditor"
 
 type AuthService struct {
 	users *repository.UserRepo
@@ -70,15 +66,4 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (*model
 
 func (s *AuthService) Me(ctx context.Context, userID string) (*models.User, error) {
 	return s.users.ByID(ctx, userID)
-}
-
-func (s *AuthService) Demo(ctx context.Context) (*models.User, error) {
-	user, err := s.users.ByEmail(ctx, demoEmail)
-	if err == nil {
-		return user, nil
-	}
-	if !errors.Is(err, repository.ErrNotFound) {
-		return nil, err
-	}
-	return s.Register(ctx, demoName, demoEmail, demoPassword)
 }

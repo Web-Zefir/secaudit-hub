@@ -52,8 +52,6 @@ export function statusLabel(status: FindingStatus | ScanStatus): string {
 
 export function targetLabel(source: TargetSource): string {
   switch (source) {
-    case "DEMO_PRESET":
-      return "Демо-стенд";
     case "CUSTOM_CODE":
       return "Свой код";
     case "GIT_REPO":

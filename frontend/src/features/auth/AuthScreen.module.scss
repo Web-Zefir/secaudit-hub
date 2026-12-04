@@ -34,28 +34,6 @@
   max-width: 36ch;
 }
 
-.modules {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 36px;
-  padding: 0 10px;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-}
-
-.row:first-child {
-  border-top: 0;
-}
-
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
