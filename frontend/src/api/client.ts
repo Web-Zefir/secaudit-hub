@@ -1,6 +1,6 @@
 import axios from "axios";
 
-export const api = axios.create({
+export const http = axios.create({
   baseURL: "/api",
   withCredentials: true,
   headers: { "Content-Type": "application/json" },
@@ -12,16 +12,12 @@ export function setUnauthorizedHandler(handler: () => void): void {
   onUnauthorized = handler;
 }
 
-api.interceptors.response.use(
+http.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
       const url = error.config?.url ?? "";
-      const authAttempt =
-        url.includes("/auth/login") ||
-        url.includes("/auth/register") ||
-        url.includes("/auth/demo") ||
-        url.includes("/auth/me");
+      const authAttempt = url.includes("/auth/login") || url.includes("/auth/register") || url.includes("/auth/me");
       if (!authAttempt) {
         onUnauthorized?.();
       }

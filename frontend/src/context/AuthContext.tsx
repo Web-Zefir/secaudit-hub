@@ -1,6 +1,8 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, setUnauthorizedHandler } from "../api/client";
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { authApi } from "../api/auth";
+import { setUnauthorizedHandler } from "../api/client";
 import type { User } from "../types/models";
 
 interface AuthContextValue {
@@ -8,65 +10,58 @@ interface AuthContextValue {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
-  loginDemo: () => Promise<void>;
   logout: () => Promise<void>;
 }
+
+const meKey = ["auth", "me"] as const;
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let live = true;
-    api
-      .get<User>("/auth/me")
-      .then((response) => {
-        if (live) setUser(response.data);
-      })
-      .catch(() => {
-        if (live) setUser(null);
-      })
-      .finally(() => {
-        if (live) setLoading(false);
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
+  const queryClient = useQueryClient();
+  const me = useQuery({
+    queryKey: meKey,
+    queryFn: () => authApi.me(),
+    retry: false,
+  });
+  const loginMutation = useMutation({
+    mutationFn: (input: { email: string; password: string }) => authApi.login(input.email, input.password),
+    onSuccess: (user) => {
+      queryClient.setQueryData(meKey, user);
+    },
+  });
+  const registerMutation = useMutation({
+    mutationFn: (input: { name: string; email: string; password: string }) =>
+      authApi.register(input.name, input.email, input.password),
+    onSuccess: (user) => {
+      queryClient.setQueryData(meKey, user);
+    },
+  });
+  const logoutMutation = useMutation({
+    mutationFn: () => authApi.logout(),
+    onSuccess: () => {
+      queryClient.setQueryData(meKey, null);
+      void navigate({ to: "/login" });
+    },
+  });
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      setUser(null);
+      queryClient.setQueryData(meKey, null);
       void navigate({ to: "/login" });
     });
-  }, [navigate]);
+  }, [navigate, queryClient]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      user,
-      loading,
-      async login(email, password) {
-        const response = await api.post<User>("/auth/login", { email, password });
-        setUser(response.data);
-      },
-      async register(name, email, password) {
-        const response = await api.post<User>("/auth/register", { name, email, password });
-        setUser(response.data);
-      },
-      async loginDemo() {
-        const response = await api.post<User>("/auth/demo");
-        setUser(response.data);
-      },
-      async logout() {
-        await api.post("/auth/logout");
-        setUser(null);
-        void navigate({ to: "/login" });
-      },
+      user: me.data ?? null,
+      loading: me.isPending,
+      login: (email, password) => loginMutation.mutateAsync({ email, password }).then(() => undefined),
+      register: (name, email, password) => registerMutation.mutateAsync({ name, email, password }).then(() => undefined),
+      logout: () => logoutMutation.mutateAsync().then(() => undefined),
     }),
-    [user, loading, navigate],
+    [me.data, me.isPending, loginMutation, registerMutation, logoutMutation],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

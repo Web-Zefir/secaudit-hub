@@ -2,7 +2,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as ScrollArea from "@radix-ui/react-scroll-area";
 import { useMemo, useState } from "react";
-import { api } from "../api/client";
+import { scansApi } from "../api/scans";
 import { SeverityBadge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { SelectInput, TextInput } from "../components/ui/Field";
@@ -12,7 +12,7 @@ import { ScoreRing } from "../features/report/ScoreRing";
 import { ScanStatusPill } from "../features/scans/ScanStatus";
 import { exportJSON, exportMarkdown } from "../lib/exportReport";
 import { formatDuration, statusLabel } from "../lib/format";
-import type { Finding, FindingStatus, ScanResponse, Severity } from "../types/models";
+import type { FindingStatus, ScanResponse, Severity } from "../types/models";
 
 export function ScanPage() {
   const { scanId } = useParams({ from: "/app/scans/$scanId" });
@@ -25,15 +25,14 @@ export function ScanPage() {
 
   const report = useQuery({
     queryKey: ["scan", scanId],
-    queryFn: async () => (await api.get<ScanResponse>(`/scans/${scanId}`)).data,
+    queryFn: () => scansApi.get(scanId),
     refetchInterval: (current) => {
       const value = current.state.data?.scan.status;
       return value === "PENDING" || value === "RUNNING" ? 1200 : false;
     },
   });
   const update = useMutation({
-    mutationFn: async (input: { id: string; status: FindingStatus }) =>
-      (await api.patch<Finding>(`/findings/${input.id}/status`, { status: input.status })).data,
+    mutationFn: (input: { id: string; status: FindingStatus }) => scansApi.updateFinding(input.id, input.status),
     onSuccess: async (finding) => {
       queryClient.setQueryData<ScanResponse>(["scan", scanId], (old) => {
         if (!old) return old;

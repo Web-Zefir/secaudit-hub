@@ -3,8 +3,8 @@ package service
 import (
 	"context"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/models"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/repository"
+	"secaudit/internal/models"
+	"secaudit/internal/repository"
 )
 
 type DashboardService struct {
@@ -36,7 +36,7 @@ func (s *DashboardService) Build(ctx context.Context, userID string) (*Dashboard
 		return nil, err
 	}
 	if projects == nil {
-		projects = []models.Project{}
+		projects = make([]models.Project, 0)
 	}
 	var sum int
 	var scored int

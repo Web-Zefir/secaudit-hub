@@ -2,7 +2,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { errorMessage } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
-import { NeutralBadge, RoadmapBadge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Field, TextInput } from "../../components/ui/Field";
 import styles from "./AuthScreen.module.scss";
@@ -12,7 +11,7 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({ mode }: AuthScreenProps) {
-  const { user, loading, login, register, loginDemo } = useAuth();
+  const { user, loading, login, register } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -44,43 +43,12 @@ export function AuthScreen({ mode }: AuthScreenProps) {
     }
   }
 
-  async function demo() {
-    setPending(true);
-    setError("");
-    try {
-      await loginDemo();
-      void navigate({ to: "/" });
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setPending(false);
-    }
-  }
-
   return (
     <div className={styles.page}>
       <aside className={styles.aside}>
         <div className={styles.kicker}>SECAUDIT HUB</div>
         <h1 className={styles.title}>Непрерывный контроль AppSec</h1>
         <p className={styles.lead}>Статический анализ исходников, отчёт по CWE и OWASP, разбор патча по каждой находке.</p>
-        <div className={styles.modules}>
-          <div className={styles.row}>
-            <span>SAST</span>
-            <NeutralBadge>Available</NeutralBadge>
-          </div>
-          <div className={styles.row}>
-            <span>DAST</span>
-            <RoadmapBadge />
-          </div>
-          <div className={styles.row}>
-            <span>IaC</span>
-            <RoadmapBadge />
-          </div>
-          <div className={styles.row}>
-            <span>DB Security</span>
-            <RoadmapBadge />
-          </div>
-        </div>
       </aside>
       <section className={styles.card}>
         <h2 className={styles.heading}>{mode === "login" ? "Вход" : "Регистрация"}</h2>
@@ -108,9 +76,6 @@ export function AuthScreen({ mode }: AuthScreenProps) {
             {mode === "login" ? "Войти" : "Создать аккаунт"}
           </Button>
         </form>
-        <Button wide disabled={pending} onClick={() => void demo()}>
-          Быстрый вход демо-аудитора
-        </Button>
         <div className={styles.switch}>
           {mode === "login" ? (
             <>

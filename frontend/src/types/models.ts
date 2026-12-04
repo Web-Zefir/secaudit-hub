@@ -1,7 +1,7 @@
 export type Severity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
 export type FindingStatus = "OPEN" | "RESOLVED" | "FALSE_POSITIVE";
 export type ScanStatus = "PENDING" | "RUNNING" | "COMPLETED" | "FAILED";
-export type TargetSource = "DEMO_PRESET" | "CUSTOM_CODE" | "GIT_REPO";
+export type TargetSource = "CUSTOM_CODE" | "GIT_REPO" | "LOCKFILE";
 
 export interface User {
   id: string;
@@ -60,6 +60,10 @@ export interface Finding {
   fixedCodeSnippet: string;
   status: FindingStatus;
   createdAt: string;
+  packageName?: string;
+  packageVersion?: string;
+  advisoryId?: string;
+  fixedVersion?: string;
 }
 
 export interface CategoryStat {
@@ -79,12 +83,6 @@ export interface Dashboard {
 export interface ScanResponse {
   scan: ScanJob;
   findings: Finding[];
-}
-
-export interface ModuleInfo {
-  id: string;
-  name: string;
-  status: "available" | "roadmap";
 }
 
 export interface CodeFile {

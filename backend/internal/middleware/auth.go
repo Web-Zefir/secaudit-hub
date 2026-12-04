@@ -7,7 +7,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/config"
+	"secaudit/internal/config"
 )
 
 type ctxKey struct{}

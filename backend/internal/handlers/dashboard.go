@@ -5,8 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/modules"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/service"
+	"secaudit/internal/service"
 )
 
 type DashboardHandler struct {
@@ -25,10 +24,6 @@ func (h *DashboardHandler) Health(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
-}
-
-func (h *DashboardHandler) Modules(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, modules.All())
 }
 
 func (h *DashboardHandler) Summary(w http.ResponseWriter, r *http.Request) {

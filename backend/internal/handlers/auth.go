@@ -3,9 +3,9 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/config"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/middleware"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/service"
+	"secaudit/internal/config"
+	"secaudit/internal/middleware"
+	"secaudit/internal/service"
 )
 
 type AuthHandler struct {
@@ -46,18 +46,6 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, err := h.auth.Login(r.Context(), body.Email, body.Password)
-	if err != nil {
-		mapServiceError(w, err)
-		return
-	}
-	if !h.startSession(w, user.ID, user.Email) {
-		return
-	}
-	writeJSON(w, http.StatusOK, user)
-}
-
-func (h *AuthHandler) Demo(w http.ResponseWriter, r *http.Request) {
-	user, err := h.auth.Demo(r.Context())
 	if err != nil {
 		mapServiceError(w, err)
 		return

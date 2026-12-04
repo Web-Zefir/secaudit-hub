@@ -10,11 +10,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/config"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/database"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/handlers"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/repository"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/service"
+	"secaudit/internal/config"
+	"secaudit/internal/database"
+	"secaudit/internal/handlers"
+	"secaudit/internal/repository"
+	"secaudit/internal/service"
 )
 
 func main() {

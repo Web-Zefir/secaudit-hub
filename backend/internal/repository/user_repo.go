@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/models"
+	"secaudit/internal/models"
 )
 
 var ErrNotFound = errors.New("not found")

@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api, errorMessage } from "../api/client";
+import { errorMessage } from "../api/client";
+import { projectsApi, type CreateProjectInput } from "../api/projects";
 import { Button } from "../components/ui/Button";
 import { CreateProjectDialog } from "../features/dashboard/CreateProjectDialog";
 import styles from "../features/dashboard/Dashboard.module.scss";
 import { formatScore, formatWhen } from "../lib/format";
-import type { Dashboard, Project } from "../types/models";
 
 export function DashboardPage() {
   const queryClient = useQueryClient();
@@ -14,11 +14,10 @@ export function DashboardPage() {
   const [error, setError] = useState("");
   const dashboard = useQuery({
     queryKey: ["dashboard"],
-    queryFn: async () => (await api.get<Dashboard>("/dashboard")).data,
+    queryFn: () => projectsApi.dashboard(),
   });
   const create = useMutation({
-    mutationFn: async (input: { name: string; description: string; repoUrl: string; language: string }) =>
-      (await api.post<Project>("/projects", input)).data,
+    mutationFn: (input: CreateProjectInput) => projectsApi.create(input),
     onSuccess: async () => {
       setOpen(false);
       setError("");

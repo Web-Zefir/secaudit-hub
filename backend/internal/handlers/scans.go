@@ -5,8 +5,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/models"
-	"github.com/Web-Zefir/secaudit-hub/backend/internal/service"
+	"secaudit/internal/models"
+	"secaudit/internal/service"
 )
 
 type ScanHandler struct {

@@ -1,13 +1,14 @@
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api, errorMessage } from "../api/client";
+import { errorMessage } from "../api/client";
+import { projectsApi } from "../api/projects";
+import { scansApi, type StartScanInput } from "../api/scans";
 import { Button } from "../components/ui/Button";
 import { LaunchScanDialog } from "../features/scans/LaunchScanDialog";
 import styles from "../features/scans/Project.module.scss";
 import { ScanStatusPill } from "../features/scans/ScanStatus";
 import { formatDuration, formatWhen, targetLabel } from "../lib/format";
-import type { CodeFile, Project, ScanJob, TargetSource } from "../types/models";
 
 export function ProjectPage() {
   const { projectId } = useParams({ from: "/app/projects/$projectId" });
@@ -18,11 +19,11 @@ export function ProjectPage() {
 
   const project = useQuery({
     queryKey: ["project", projectId],
-    queryFn: async () => (await api.get<Project>(`/projects/${projectId}`)).data,
+    queryFn: () => projectsApi.get(projectId),
   });
   const scans = useQuery({
     queryKey: ["scans", projectId],
-    queryFn: async () => (await api.get<ScanJob[]>(`/projects/${projectId}/scans`)).data,
+    queryFn: () => scansApi.list(projectId),
     refetchInterval: (query) => {
       const items = query.state.data;
       if (items?.some((item) => item.status === "PENDING" || item.status === "RUNNING")) return 1200;
@@ -30,8 +31,7 @@ export function ProjectPage() {
     },
   });
   const start = useMutation({
-    mutationFn: async (input: { targetSource: TargetSource; repoUrl?: string; files?: CodeFile[] }) =>
-      (await api.post<ScanJob>(`/projects/${projectId}/scans`, input)).data,
+    mutationFn: (input: StartScanInput) => scansApi.create(projectId, input),
     onSuccess: async (job) => {
       setOpen(false);
       setError("");
