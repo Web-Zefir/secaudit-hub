@@ -12,6 +12,8 @@ const (
 
 	ScannerSAST = "SAST"
 	ScannerSCA  = "SCA"
+	ScannerIaC  = "IAC"
+	ScannerFull = "FULL"
 
 	TargetCustom   = "CUSTOM_CODE"
 	TargetGit      = "GIT_REPO"
@@ -74,6 +76,7 @@ type ScanJob struct {
 	ScannerType   string     `gorm:"size:16;not null;index" json:"scannerType"`
 	TargetSource  string     `gorm:"size:32;not null" json:"targetSource"`
 	TargetRef     string     `gorm:"size:500" json:"targetRef"`
+	Language      string     `gorm:"size:16" json:"language"`
 	Status        string     `gorm:"size:16;not null;index" json:"status"`
 	SecurityScore int        `json:"securityScore"`
 	FilesScanned  int        `json:"filesScanned"`
@@ -99,9 +102,10 @@ type Finding struct {
 	ID                string    `gorm:"type:uuid;primaryKey" json:"id"`
 	ScanJobID         string    `gorm:"type:uuid;index;not null" json:"scanJobId"`
 	ProjectID         string    `gorm:"type:uuid;index;not null" json:"projectId"`
-	RuleID            string    `gorm:"size:32;not null;index" json:"ruleId"`
+	RuleID            string    `gorm:"size:80;not null;index" json:"ruleId"`
 	Category          string    `gorm:"size:80;not null" json:"category"`
 	Severity          string    `gorm:"size:16;not null;index" json:"severity"`
+	CvssScore         *float64  `json:"cvssScore"`
 	Title             string    `gorm:"size:200;not null" json:"title"`
 	Description       string    `gorm:"type:text" json:"description"`
 	FilePath          string    `gorm:"size:500" json:"filePath"`

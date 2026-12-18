@@ -1,14 +1,14 @@
-# SecAudit Hub
+# SECa (SecAudit Hub)
 
-Локальная платформа AppSec. Работают HttpOnly-аутентификация, проекты и модуль SAST: вставленный код и shallow-clone публичного Git.
+Локальная и облачная платформа AppSec: SCA (OSV / npm lockfiles), IaC, SAST и полный аудит. JWT в HttpOnly cookie, проекты, история сканов и PDF/Markdown/JSON-отчёты.
 
 ## Стек
 
-- Frontend: React, Vite, TypeScript, TanStack Router, TanStack Query, Axios, Radix UI, SCSS Modules
-- Backend: Go, chi, GORM, PostgreSQL через драйвер pgx, JWT в HttpOnly cookie, bcrypt
-- SAST: правила CWE/OWASP по своему коду или публичному Git-репозиторию
+- Frontend: React, Vite, TypeScript, TanStack Router/Query, Axios, Radix UI, SCSS Modules
+- Backend: Go, chi, GORM, PostgreSQL (pgx), JWT HttpOnly cookie, bcrypt
+- Deploy: Docker (API + SPA), Neon Postgres, Render
 
-## Запуск
+## Локальный запуск
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d
@@ -18,19 +18,39 @@ cd frontend && npm install && npm run dev
 
 Или через Makefile: `make up`, затем `make dev`.
 
-- Интерфейс: http://localhost:5173
+- UI: http://localhost:5173
 - API: http://localhost:8080/api/health
-- Postgres: `localhost:5432`, база `secaudit`, пользователь и пароль `postgres`
+- Postgres: `localhost:5432`, БД `secaudit`, user/password `postgres`
 
-Регистрация и вход идут через `/api/auth/register` и `/api/auth/login`. JWT не попадает в `localStorage` или `sessionStorage`: сервер кладёт его в cookie `secaudit_session` (`HttpOnly`, `SameSite=Strict`). Vite проксирует `/api` на Go, поэтому cookie остаётся на одном origin.
+Vite проксирует `/api` на Go, cookie остаётся на одном origin. `APP_ENV=production` включает `Secure` у cookie.
 
-`APP_ENV=production` включает `Secure` у cookie. Для локальной разработки флаг выключен.
+## Docker (production-like)
 
-Перед первым коммитом из корня репозитория один раз выполните `npx husky`, чтобы Git начал вызывать `.husky/pre-commit`.
+```bash
+docker build -t seca .
+docker run --rm -p 8080:8080 \
+  -e APP_ENV=production \
+  -e PORT=8080 \
+  -e DATABASE_URL='postgres://...' \
+  -e JWT_SECRET='long-random-secret' \
+  seca
+```
+
+Контейнер слушает `0.0.0.0:$PORT`, отдаёт `/api/*` и статику `frontend/dist` (SPA fallback на `index.html`). Для SCA git-clone в образе установлен `git`.
+
+## Render + Neon + GitHub
+
+1. Neon: создайте БД и скопируйте `DATABASE_URL` (`sslmode=require`).
+2. Render Web Service: Dockerfile из корня репозитория.
+3. Env на Render: `APP_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `PORT` (Render задаёт сам).
+4. GitHub Secret: `RENDER_DEPLOY_HOOK_URL` — Deploy Hook сервиса.
+5. CI/CD (`.github/workflows/ci-cd.yml`) на ветке `master`: verify → deploy hook.
+
+См. также `.env.example`.
 
 ## Проверки
 
 ```bash
-cd backend && go test ./... && go build ./...
-cd frontend && npm run build
+cd backend && go test ./... && go vet ./... && go build ./...
+cd frontend && npm ci && npm run build && npx tsc --noEmit
 ```

@@ -36,16 +36,20 @@ func (h *ScanHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
+		ScannerType  string            `json:"scannerType"`
 		TargetSource string            `json:"targetSource"`
 		RepoURL      string            `json:"repoUrl"`
+		Language     string            `json:"language"`
 		Files        []models.CodeFile `json:"files"`
 	}
 	if !decode(w, r, &body) {
 		return
 	}
 	job, err := h.scans.Start(r.Context(), userID, chi.URLParam(r, "projectID"), service.StartScanInput{
+		ScannerType:  body.ScannerType,
 		TargetSource: body.TargetSource,
 		RepoURL:      body.RepoURL,
+		Language:     body.Language,
 		Files:        body.Files,
 	})
 	if err != nil {

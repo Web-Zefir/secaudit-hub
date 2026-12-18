@@ -46,9 +46,11 @@ export function AuthScreen({ mode }: AuthScreenProps) {
   return (
     <div className={styles.page}>
       <aside className={styles.aside}>
-        <div className={styles.kicker}>SECAUDIT HUB</div>
+        <div className={styles.kicker}>SECa</div>
         <h1 className={styles.title}>Непрерывный контроль AppSec</h1>
-        <p className={styles.lead}>Статический анализ исходников, отчёт по CWE и OWASP, разбор патча по каждой находке.</p>
+        <p className={styles.lead}>
+          Проверка npm-зависимостей по OSV, отчёт с CVE и CVSS, исправление по каждой находке.
+        </p>
       </aside>
       <section className={styles.card}>
         <h2 className={styles.heading}>{mode === "login" ? "Вход" : "Регистрация"}</h2>

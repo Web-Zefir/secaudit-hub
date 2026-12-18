@@ -24,7 +24,7 @@ export function CreateProjectDialog({ open, pending, error, onOpenChange, onSubm
   }
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Новый проект">
+    <Modal open={open} onOpenChange={onOpenChange} title="Новый проект" compact>
       <form className={styles.form} onSubmit={submit}>
         <Field label="Название">
           <TextInput value={name} onChange={(event) => setName(event.target.value)} required minLength={2} />
@@ -40,10 +40,10 @@ export function CreateProjectDialog({ open, pending, error, onOpenChange, onSubm
             <option>Go</option>
             <option>TypeScript</option>
             <option>Python</option>
-            <option>Mixed</option>
+            <option value="Mixed">Смешанный</option>
           </SelectInput>
         </Field>
-        {error ? <div>{error}</div> : null}
+        {error ? <div className={styles.error}>{error}</div> : null}
         <Button variant="primary" type="submit" disabled={pending}>
           Создать проект
         </Button>

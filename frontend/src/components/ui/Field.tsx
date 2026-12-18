@@ -14,8 +14,8 @@ export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={styles.control} {...props} />;
 }
 
-export function TextArea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={`${styles.control} ${styles.area}`} {...props} />;
+export function TextArea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={[styles.control, styles.area, className].filter(Boolean).join(" ")} {...props} />;
 }
 
 export function SelectInput(props: SelectHTMLAttributes<HTMLSelectElement>) {

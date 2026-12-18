@@ -2,6 +2,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as ScrollArea from "@radix-ui/react-scroll-area";
 import { useMemo, useState } from "react";
+import { projectsApi } from "../api/projects";
 import { scansApi } from "../api/scans";
 import { SeverityBadge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -10,8 +11,9 @@ import { FindingDetail } from "../features/report/FindingDetail";
 import styles from "../features/report/Report.module.scss";
 import { ScoreRing } from "../features/report/ScoreRing";
 import { ScanStatusPill } from "../features/scans/ScanStatus";
+import { exportPDF } from "../lib/exportPdf";
 import { exportJSON, exportMarkdown } from "../lib/exportReport";
-import { formatDuration, statusLabel } from "../lib/format";
+import { formatDuration, locationLabel, reportTitle, scannerLabel, statusLabel } from "../lib/format";
 import type { FindingStatus, ScanResponse, Severity } from "../types/models";
 
 export function ScanPage() {
@@ -22,6 +24,7 @@ export function ScanPage() {
   const [category, setCategory] = useState("ALL");
   const [status, setStatus] = useState<FindingStatus | "ALL">("ALL");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   const report = useQuery({
     queryKey: ["scan", scanId],
@@ -38,14 +41,24 @@ export function ScanPage() {
         if (!old) return old;
         return { ...old, findings: old.findings.map((item) => (item.id === finding.id ? finding : item)) };
       });
-      await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["projects"] }),
+      ]);
     },
   });
 
+  const scan = report.data?.scan;
+  const project = useQuery({
+    queryKey: ["project", scan?.projectId],
+    queryFn: () => projectsApi.get(scan?.projectId ?? ""),
+    enabled: Boolean(scan?.projectId),
+  });
   const findings = report.data?.findings ?? [];
   const categories = useMemo(() => Array.from(new Set(findings.map((item) => item.category))), [findings]);
   const filtered = findings.filter((item) => {
-    const haystack = `${item.title} ${item.filePath} ${item.ruleId} ${item.description} ${item.category}`.toLowerCase();
+    const haystack =
+      `${item.title} ${item.filePath} ${item.ruleId} ${item.description} ${item.category} ${item.packageName ?? ""} ${item.advisoryId ?? ""}`.toLowerCase();
     if (query && !haystack.includes(query.toLowerCase())) return false;
     if (severity !== "ALL" && item.severity !== severity) return false;
     if (category !== "ALL" && item.category !== category) return false;
@@ -53,21 +66,30 @@ export function ScanPage() {
     return true;
   });
   const selected = filtered.find((item) => item.id === selectedId) ?? filtered[0] ?? null;
-  const scan = report.data?.scan;
 
   return (
     <section>
       <nav className={styles.crumbs}>
         <Link to="/">Обзор</Link>
         <span>/</span>
-        {scan ? <Link to="/projects/$projectId" params={{ projectId: scan.projectId }}>Проект</Link> : <span>Проект</span>}
+        {scan ? (
+          <Link to="/projects/$projectId" params={{ projectId: scan.projectId }}>
+            Проект
+          </Link>
+        ) : (
+          <span>Проект</span>
+        )}
         <span>/</span>
         <span>Отчёт</span>
       </nav>
       <header className={styles.header}>
         <div>
-          <h1 className={styles.title}>SAST-отчёт</h1>
-          {scan ? <ScanStatusPill status={scan.status} /> : null}
+          <h1 className={styles.title}>{reportTitle(scan?.scannerType)}</h1>
+          {scan ? (
+            <div className={styles.actions} style={{ gap: 8, marginTop: 6 }}>
+              <ScanStatusPill status={scan.status} />
+            </div>
+          ) : null}
         </div>
         <div className={styles.actions}>
           <Button disabled={!scan} onClick={() => scan && exportJSON(scan, findings)}>
@@ -76,9 +98,24 @@ export function ScanPage() {
           <Button disabled={!scan} onClick={() => scan && exportMarkdown(scan, findings)}>
             Экспорт Markdown
           </Button>
+          <Button
+            disabled={!scan || pdfBusy}
+            onClick={() => {
+              if (!scan) return;
+              setPdfBusy(true);
+              void exportPDF(scan, findings, project.data ?? null).finally(() => setPdfBusy(false));
+            }}
+          >
+            {pdfBusy ? "Формирование PDF…" : "Экспорт PDF"}
+          </Button>
         </div>
       </header>
-      {scan?.status === "FAILED" ? <div className={`${styles.banner} ${styles.failed}`}>{scan.errorMessage}</div> : null}
+      {scan?.status === "FAILED" ? (
+        <div className={`${styles.banner} ${styles.failed}`}>{scan.errorMessage}</div>
+      ) : null}
+      {scan?.status === "COMPLETED" && scan.errorMessage ? (
+        <div className={styles.banner}>{scan.errorMessage}</div>
+      ) : null}
       {scan && (scan.status === "PENDING" || scan.status === "RUNNING") ? (
         <div className={styles.banner}>Скан выполняется. Статус обновляется автоматически.</div>
       ) : null}
@@ -92,22 +129,28 @@ export function ScanPage() {
             <div className={styles.figure}>{formatDuration(scan.durationMs)}</div>
           </article>
           <article className={styles.card}>
-            <div className={styles.label}>Файлы</div>
+            <div className={styles.label}>
+              {scan.scannerType === "SCA" ? "Lock-файлы" : scan.scannerType === "IAC" ? "IaC-файлы" : "Файлы"}
+            </div>
             <div className={styles.figure}>{scan.filesScanned}</div>
           </article>
-          <Count label="Critical" value={scan.criticalCount} />
-          <Count label="High" value={scan.highCount} />
-          <Count label="Medium / Low" value={`${scan.mediumCount} / ${scan.lowCount}`} />
+          <Count label="CRITICAL" value={scan.criticalCount} />
+          <Count label="HIGH" value={scan.highCount} />
+          <Count label="MEDIUM / LOW" value={`${scan.mediumCount} / ${scan.lowCount}`} />
         </div>
       ) : null}
       <div className={styles.filters}>
-        <TextInput value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Поиск по файлу, правилу, тексту" />
+        <TextInput
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Поиск по пакету, CVE, файлу"
+        />
         <SelectInput value={severity} onChange={(event) => setSeverity(event.target.value as Severity | "ALL")}>
-          <option value="ALL">Все severity</option>
-          <option value="CRITICAL">Critical</option>
-          <option value="HIGH">High</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="LOW">Low</option>
+          <option value="ALL">Все уровни</option>
+          <option value="CRITICAL">CRITICAL</option>
+          <option value="HIGH">HIGH</option>
+          <option value="MEDIUM">MEDIUM</option>
+          <option value="LOW">LOW</option>
         </SelectInput>
         <SelectInput value={category} onChange={(event) => setCategory(event.target.value)}>
           <option value="ALL">Все категории</option>
@@ -124,7 +167,9 @@ export function ScanPage() {
           <option value="FALSE_POSITIVE">{statusLabel("FALSE_POSITIVE")}</option>
         </SelectInput>
       </div>
-      {scan?.status === "COMPLETED" && filtered.length === 0 ? <div className={styles.empty}>Нет находок по текущему фильтру.</div> : null}
+      {scan?.status === "COMPLETED" && filtered.length === 0 ? (
+        <div className={styles.empty}>Нет находок по текущему фильтру.</div>
+      ) : null}
       {filtered.length > 0 && selected ? (
         <div className={styles.split}>
           <ScrollArea.Root className={styles.list}>
@@ -137,9 +182,7 @@ export function ScanPage() {
                   onClick={() => setSelectedId(finding.id)}
                 >
                   <span className={styles.itemTitle}>{finding.title}</span>
-                  <span className={styles.path}>
-                    {finding.filePath}:{finding.lineNumber}
-                  </span>
+                  <span className={styles.path}>{locationLabel(finding)}</span>
                   <SeverityBadge severity={finding.severity} />
                 </button>
               ))}
@@ -148,7 +191,11 @@ export function ScanPage() {
               <ScrollArea.Thumb />
             </ScrollArea.Scrollbar>
           </ScrollArea.Root>
-          <FindingDetail finding={selected} pending={update.isPending} onStatus={(next) => update.mutate({ id: selected.id, status: next })} />
+          <FindingDetail
+            finding={selected}
+            pending={update.isPending}
+            onStatus={(next) => update.mutate({ id: selected.id, status: next })}
+          />
         </div>
       ) : null}
     </section>

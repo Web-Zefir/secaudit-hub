@@ -28,6 +28,15 @@ export class ProjectsApi {
     const response = await http.post<Project>("/projects", input);
     return response.data;
   }
+
+  async rename(projectId: string, name: string): Promise<Project> {
+    const response = await http.patch<Project>(`/projects/${projectId}`, { name });
+    return response.data;
+  }
+
+  async remove(projectId: string): Promise<void> {
+    await http.delete(`/projects/${projectId}`);
+  }
 }
 
 export const projectsApi = new ProjectsApi();

@@ -1,16 +1,42 @@
-.husky/_
-bin/
-dist/
+# dependencies & builds
 node_modules/
-.DS_Store
-.env
-.env.local
-*.log
-coverage.out
-backend/bin/
+frontend/node_modules/
 frontend/dist/
-tmp/
+backend/bin/
+dist/
+bin/
 *.exe
+*.dll
+*.so
+*.dylib
+coverage.out
+*.test
+
+# env & secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa*
+team6-key*
+**/team6-key*
+
+# caches & temp
+tmp/
+.cache/
+npm-cache/
+*.log
+.DS_Store
+
+# editors / local tooling
 .idea/
 .vscode/*
 !.vscode/settings.json
+.cursor/
+.husky/_
+
+# OS
+Thumbs.db

@@ -28,7 +28,8 @@
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 .metric {
@@ -91,8 +92,18 @@
   vertical-align: middle;
 }
 
-.table tr:hover td {
+.row {
+  cursor: pointer;
+}
+
+.row:hover td,
+.row:focus-visible td {
   background: var(--surface-2);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .name {
@@ -134,7 +145,7 @@
 }
 
 .trackBg {
-  fill: #171a24;
+  fill: var(--bg);
 }
 
 .fill {
@@ -150,7 +161,20 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.error {
+  color: var(--critical);
+  font-size: 13px;
 }
 
 @media (max-width: 1000px) {

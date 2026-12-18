@@ -1,5 +1,5 @@
 import type { Finding, ScanJob } from "../types/models";
-import { statusLabel } from "./format";
+import { reportTitle, scannerLabel, statusLabel } from "./format";
 
 export function downloadText(filename: string, content: string, mime: string): void {
   const blob = new Blob([content], { type: mime });
@@ -18,14 +18,16 @@ export function exportJSON(scan: ScanJob, findings: Finding[]): void {
 
 export function exportMarkdown(scan: ScanJob, findings: Finding[]): void {
   const lines = [
-    `# SAST report ${scan.id}`,
+    `# ${reportTitle(scan.scannerType)} · ${scan.id}`,
     "",
+    `- Режим: ${scannerLabel(scan.scannerType)} (${scan.scannerType})`,
     `- Status: ${scan.status}`,
     `- Security score: ${scan.securityScore}`,
     `- Files scanned: ${scan.filesScanned}`,
     `- Duration: ${scan.durationMs} ms`,
     `- Target: ${scan.targetSource} ${scan.targetRef}`,
     `- Counts: CRITICAL ${scan.criticalCount}, HIGH ${scan.highCount}, MEDIUM ${scan.mediumCount}, LOW ${scan.lowCount}`,
+    ...(scan.errorMessage ? [`- Notes: ${scan.errorMessage}`] : []),
     "",
   ];
   findings.forEach((finding, index) => {
@@ -35,7 +37,10 @@ export function exportMarkdown(scan: ScanJob, findings: Finding[]): void {
     lines.push(`- Severity: ${finding.severity}`);
     lines.push(`- Category: ${finding.category}`);
     lines.push(`- Status: ${statusLabel(finding.status)}`);
-    lines.push(`- Location: \`${finding.filePath}:${finding.lineNumber}\``);
+    if (finding.cvssScore != null) {
+      lines.push(`- CVSS: ${finding.cvssScore}`);
+    }
+    lines.push(`- Location: \`${finding.lineNumber > 0 ? `${finding.filePath}:${finding.lineNumber}` : finding.filePath}\``);
     lines.push("");
     lines.push(finding.description);
     lines.push("");

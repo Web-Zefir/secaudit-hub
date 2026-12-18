@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { NeutralBadge, SeverityBadge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
-import { statusLabel } from "../../lib/format";
+import { locationLabel, remediationText, statusLabel, formatCvss } from "../../lib/format";
 import type { Finding, FindingStatus } from "../../types/models";
 import styles from "./Report.module.scss";
 
@@ -13,11 +14,33 @@ interface FindingDetailProps {
 
 export function FindingDetail({ finding, pending, onStatus }: FindingDetailProps) {
   const [copied, setCopied] = useState(false);
+  const cvss = formatCvss(finding.cvssScore);
+  const advisory = finding.advisoryId || finding.ruleId;
+  const cve = finding.ruleId.startsWith("CVE-") ? finding.ruleId : "";
+  const pkg =
+    finding.packageName && finding.packageVersion
+      ? `${finding.packageName}@${finding.packageVersion}`
+      : finding.vulnerableLine;
+  const fix = remediationText(finding);
+  const isSca = Boolean(finding.packageName) || finding.category === "Зависимости";
 
   async function copyFix() {
-    await navigator.clipboard.writeText(finding.fixedCodeSnippet);
+    if (!fix) return;
+    try {
+      await navigator.clipboard.writeText(fix);
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = fix;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      document.body.removeChild(area);
+    }
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1200);
+    window.setTimeout(() => setCopied(false), 1600);
   }
 
   return (
@@ -25,43 +48,59 @@ export function FindingDetail({ finding, pending, onStatus }: FindingDetailProps
       <h2 className={styles.title}>{finding.title}</h2>
       <div className={styles.tags}>
         <SeverityBadge severity={finding.severity} />
-        <NeutralBadge>{finding.ruleId}</NeutralBadge>
+        {cvss ? <NeutralBadge>{cvss}</NeutralBadge> : null}
+        {cve ? <NeutralBadge>{cve}</NeutralBadge> : <NeutralBadge>{advisory}</NeutralBadge>}
+        {cve && advisory && advisory !== cve ? <NeutralBadge>{advisory}</NeutralBadge> : null}
         <NeutralBadge>{finding.category}</NeutralBadge>
         <NeutralBadge>{statusLabel(finding.status)}</NeutralBadge>
       </div>
-      <div className={styles.mono}>
-        {finding.filePath}:{finding.lineNumber}
+      <div className={styles.metaGrid}>
+        {pkg ? (
+          <div>
+            <div className={styles.kicker}>Пакет</div>
+            <div className={styles.mono}>{pkg}</div>
+          </div>
+        ) : null}
+        <div>
+          <div className={styles.kicker}>Источник</div>
+          <div className={styles.mono}>{locationLabel(finding)}</div>
+        </div>
       </div>
-      <p className={styles.advice}>{finding.description}</p>
-      <pre className={styles.code}>
-        <code>{finding.codeSnippet}</code>
-      </pre>
+      <p className={styles.description}>{finding.description}</p>
+      {isSca ? null : (
+        <pre className={styles.code}>
+          <code>{finding.codeSnippet}</code>
+        </pre>
+      )}
       <div className={styles.diff}>
         <div>
-          <h3>Уязвимый код</h3>
+          <h3>{isSca ? "Уязвимая версия" : "Уязвимый код"}</h3>
           <pre>
-            <code>{finding.vulnerableLine}</code>
+            <code>{finding.vulnerableLine || pkg}</code>
           </pre>
         </div>
         <div>
-          <h3>Исправленный код</h3>
+          <h3>{isSca ? "Исправление" : "Исправленный код"}</h3>
           <pre>
-            <code>{finding.fixedCodeSnippet}</code>
+            <code>{fix || "Безопасная версия не указана в advisory."}</code>
           </pre>
         </div>
       </div>
       <p className={styles.advice}>{finding.remediationAdvice}</p>
       <div className={styles.row}>
-        <Button onClick={() => void copyFix()}>{copied ? "Скопировано" : "Скопировать исправленный код"}</Button>
+        <Button className={copied ? styles.copied : undefined} disabled={!fix} onClick={() => void copyFix()}>
+          {copied ? <Check size={16} /> : <Copy size={16} />}
+          {copied ? "Скопировано" : "Скопировать исправление"}
+        </Button>
         <Button variant="primary" disabled={pending} onClick={() => onStatus("RESOLVED")}>
-          Mark as Resolved
+          Отметить как исправленную
         </Button>
         <Button disabled={pending} onClick={() => onStatus("FALSE_POSITIVE")}>
-          False Positive
+          Ложное срабатывание
         </Button>
         {finding.status !== "OPEN" ? (
           <Button disabled={pending} onClick={() => onStatus("OPEN")}>
-            Вернуть в Open
+            Вернуть в открытые
           </Button>
         ) : null}
       </div>
