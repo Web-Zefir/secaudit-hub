@@ -18,6 +18,7 @@ type Vulnerability struct {
 	AdvisoryID     string
 	CVE            string
 	Severity       string
+	CvssScore      *float64
 	Title          string
 	Description    string
 	FixedVersion   string
@@ -48,6 +49,10 @@ type vulnDetails struct {
 	Summary  string   `json:"summary"`
 	Details  string   `json:"details"`
 	Aliases  []string `json:"aliases"`
+	Severity []struct {
+		Type  string `json:"type"`
+		Score string `json:"score"`
+	} `json:"severity"`
 	Affected []struct {
 		Ranges []struct {
 			Events []struct {
@@ -55,9 +60,7 @@ type vulnDetails struct {
 			} `json:"events"`
 		} `json:"ranges"`
 	} `json:"affected"`
-	DatabaseSpecific struct {
-		Severity string `json:"severity"`
-	} `json:"database_specific"`
+	DatabaseSpecific json.RawMessage `json:"database_specific"`
 }
 
 func ScanDependencies(ctx context.Context, deps []Dependency) ([]Vulnerability, error) {
@@ -65,7 +68,7 @@ func ScanDependencies(ctx context.Context, deps []Dependency) ([]Vulnerability, 
 		return nil, nil
 	}
 
-	client := &http.Client{Timeout: 20 * time.Second}
+	client := &http.Client{Timeout: 90 * time.Second}
 	var out []Vulnerability
 
 	const batchSize = 200
@@ -93,6 +96,7 @@ func ScanDependencies(ctx context.Context, deps []Dependency) ([]Vulnerability, 
 			return nil, err
 		}
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("User-Agent", "secaudit-hub/sca")
 
 		resp, err := client.Do(req)
 		if err != nil {
@@ -139,6 +143,7 @@ func fetchVulnDetails(ctx context.Context, client *http.Client, id string) (*vul
 	if err != nil {
 		return nil, err
 	}
+	req.Header.Set("User-Agent", "secaudit-hub/sca")
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -164,25 +169,15 @@ func mapDetails(dep Dependency, d *vulnDetails) Vulnerability {
 		}
 	}
 
-	var fixed string
-	for _, aff := range d.Affected {
-		for _, r := range aff.Ranges {
-			for _, ev := range r.Events {
-				if ev.Fixed != "" {
-					fixed = ev.Fixed
-					break
-				}
-			}
-			if fixed != "" {
-				break
-			}
-		}
-		if fixed != "" {
-			break
+	fixed := pickFixedVersion(d)
+
+	score, qualitative := extractSeverity(d)
+	sev := normalizeSeverity(qualitative)
+	if sev == "MEDIUM" && score != nil {
+		if fromScore := severityFromScore(score); fromScore != "" {
+			sev = fromScore
 		}
 	}
-
-	sev := normalizeSeverity(d.DatabaseSpecific.Severity)
 	title := d.Summary
 	if title == "" {
 		title = fmt.Sprintf("Vulnerability %s in %s@%s", d.ID, dep.Name, dep.Version)
@@ -194,10 +189,91 @@ func mapDetails(dep Dependency, d *vulnDetails) Vulnerability {
 		AdvisoryID:     d.ID,
 		CVE:            cve,
 		Severity:       sev,
+		CvssScore:      score,
 		Title:          title,
 		Description:    d.Details,
 		FixedVersion:   fixed,
 	}
+}
+
+func extractSeverity(d *vulnDetails) (*float64, string) {
+	var score *float64
+	for _, item := range d.Severity {
+		if parsed := parseCVSSScore(item.Score); parsed != nil {
+			if score == nil || *parsed > *score {
+				score = parsed
+			}
+		}
+	}
+	qualitative := ""
+	if len(d.DatabaseSpecific) > 0 {
+		var extra struct {
+			Severity string `json:"severity"`
+			CVSS     struct {
+				Score float64 `json:"score"`
+			} `json:"cvss"`
+			NVD struct {
+				CVSS struct {
+					Score float64 `json:"score"`
+				} `json:"cvss"`
+			} `json:"nvd"`
+		}
+		if json.Unmarshal(d.DatabaseSpecific, &extra) == nil {
+			qualitative = extra.Severity
+			if extra.CVSS.Score > 0 {
+				v := extra.CVSS.Score
+				score = &v
+			}
+			if extra.NVD.CVSS.Score > 0 {
+				v := extra.NVD.CVSS.Score
+				score = &v
+			}
+		}
+	}
+	if score == nil {
+		score = scoreFromQualitative(qualitative)
+	}
+	return score, qualitative
+}
+
+func pickFixedVersion(d *vulnDetails) string {
+	var best string
+	for _, aff := range d.Affected {
+		for _, r := range aff.Ranges {
+			for _, ev := range r.Events {
+				if ev.Fixed == "" {
+					continue
+				}
+				if best == "" || versionGreater(ev.Fixed, best) {
+					best = ev.Fixed
+				}
+			}
+		}
+	}
+	return best
+}
+
+// versionGreater is a lightweight semver-ish compare for npm versions (digits and dots).
+func versionGreater(a, b string) bool {
+	as := strings.Split(strings.Split(a, "-")[0], ".")
+	bs := strings.Split(strings.Split(b, "-")[0], ".")
+	n := len(as)
+	if len(bs) > n {
+		n = len(bs)
+	}
+	for i := 0; i < n; i++ {
+		var ai, bi int
+		if i < len(as) {
+			fmt.Sscanf(as[i], "%d", &ai)
+		}
+		if i < len(bs) {
+			fmt.Sscanf(bs[i], "%d", &bi)
+		}
+		if ai != bi {
+			return ai > bi
+		}
+	}
+	return false
 }
 
 func normalizeSeverity(raw string) string {

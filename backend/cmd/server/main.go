@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -18,7 +20,10 @@ import (
 )
 
 func main() {
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("config: %v", err)
+	}
 	db, err := database.Open(cfg.DatabaseURL)
 	if err != nil {
 		log.Fatalf("database: %v", err)
@@ -32,7 +37,7 @@ func main() {
 	scans := repository.NewScanRepo(db)
 	findings := repository.NewFindingRepo(db)
 
-	router := handlers.NewRouter(handlers.Deps{
+	api := handlers.NewRouter(handlers.Deps{
 		Config:    cfg,
 		DB:        db,
 		Auth:      service.NewAuthService(users),
@@ -41,13 +46,18 @@ func main() {
 		Dashboard: service.NewDashboardService(projects, findings),
 	})
 
+	handler := http.Handler(api)
+	if static := strings.TrimSpace(cfg.StaticDir); static != "" {
+		handler = withSPA(api, static)
+	}
+
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           router,
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       60 * time.Second,
+		ReadTimeout:       60 * time.Second,
+		WriteTimeout:      120 * time.Second,
+		IdleTimeout:       90 * time.Second,
 	}
 
 	go func() {
@@ -66,4 +76,28 @@ func main() {
 	if err := server.Shutdown(ctx); err != nil {
 		log.Printf("shutdown: %v", err)
 	}
+}
+
+// withSPA serves the Vite build for non-API routes and falls back to index.html.
+func withSPA(api http.Handler, staticDir string) http.Handler {
+	root := filepath.Clean(staticDir)
+	fileServer := http.FileServer(http.Dir(root))
+	index := filepath.Join(root, "index.html")
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/api" {
+			api.ServeHTTP(w, r)
+			return
+		}
+		rel := strings.TrimPrefix(filepath.Clean(r.URL.Path), string(filepath.Separator))
+		target := filepath.Join(root, rel)
+		if !strings.HasPrefix(target, root+string(filepath.Separator)) && target != root {
+			http.ServeFile(w, r, index)
+			return
+		}
+		if info, err := os.Stat(target); err == nil && !info.IsDir() {
+			fileServer.ServeHTTP(w, r)
+			return
+		}
+		http.ServeFile(w, r, index)
+	})
 }

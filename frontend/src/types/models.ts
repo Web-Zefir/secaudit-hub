@@ -2,6 +2,8 @@ export type Severity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
 export type FindingStatus = "OPEN" | "RESOLVED" | "FALSE_POSITIVE";
 export type ScanStatus = "PENDING" | "RUNNING" | "COMPLETED" | "FAILED";
 export type TargetSource = "CUSTOM_CODE" | "GIT_REPO" | "LOCKFILE";
+export type ScannerType = "SCA" | "IAC" | "FULL" | "SAST";
+export type ScanLanguage = "ALL" | "JS" | "GO" | "PYTHON";
 
 export interface User {
   id: string;
@@ -26,9 +28,10 @@ export interface Project {
 export interface ScanJob {
   id: string;
   projectId: string;
-  scannerType: string;
+  scannerType: ScannerType;
   targetSource: TargetSource;
   targetRef: string;
+  language?: ScanLanguage | string;
   status: ScanStatus;
   securityScore: number;
   filesScanned: number;
@@ -52,6 +55,7 @@ export interface Finding {
   severity: Severity;
   title: string;
   description: string;
+  cvssScore?: number | null;
   filePath: string;
   lineNumber: number;
   codeSnippet: string;

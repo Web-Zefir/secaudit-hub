@@ -47,6 +47,8 @@ func NewRouter(deps Deps) http.Handler {
 			r.Get("/projects", projects.List)
 			r.Post("/projects", projects.Create)
 			r.Get("/projects/{projectID}", projects.Get)
+			r.Patch("/projects/{projectID}", projects.Update)
+			r.Delete("/projects/{projectID}", projects.Delete)
 			r.Get("/projects/{projectID}/scans", scans.List)
 			r.Post("/projects/{projectID}/scans", scans.Create)
 			r.Get("/scans/{scanID}", scans.Get)

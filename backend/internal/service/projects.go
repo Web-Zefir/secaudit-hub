@@ -36,7 +36,7 @@ func (s *ProjectService) Create(ctx context.Context, userID string, in CreatePro
 	slug := slugify(name)
 	base := slug
 	for i := 2; i < 50; i++ {
-		exists, err := s.projects.SlugExists(ctx, userID, slug)
+		exists, err := s.projects.SlugExists(ctx, userID, slug, "")
 		if err != nil {
 			return nil, err
 		}
@@ -69,6 +69,33 @@ func (s *ProjectService) List(ctx context.Context, userID string) ([]models.Proj
 
 func (s *ProjectService) Get(ctx context.Context, userID, id string) (*models.Project, error) {
 	return s.projects.ByID(ctx, userID, id)
+}
+
+func (s *ProjectService) Delete(ctx context.Context, userID, id string) error {
+	return s.projects.Delete(ctx, userID, id)
+}
+
+func (s *ProjectService) Rename(ctx context.Context, userID, id, name string) (*models.Project, error) {
+	name = strings.TrimSpace(name)
+	if len(name) < 2 || len(name) > 80 {
+		return nil, ErrInvalidInput
+	}
+	if _, err := s.projects.ByID(ctx, userID, id); err != nil {
+		return nil, err
+	}
+	slug := slugify(name)
+	base := slug
+	for i := 2; i < 50; i++ {
+		exists, err := s.projects.SlugExists(ctx, userID, slug, id)
+		if err != nil {
+			return nil, err
+		}
+		if !exists {
+			break
+		}
+		slug = base + "-" + itoa(i)
+	}
+	return s.projects.UpdateName(ctx, userID, id, name, slug)
 }
 
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)

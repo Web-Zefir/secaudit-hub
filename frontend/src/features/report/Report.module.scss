@@ -34,8 +34,9 @@
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px 12px;
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
 }
 
 .label {
@@ -158,11 +159,31 @@
 }
 
 .detail {
-  padding: 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.kicker {
+  color: var(--faint);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
+.copied {
+  background: var(--ok-bg);
+  border-color: rgba(78, 224, 165, 0.45);
+  color: var(--ok);
 }
 
 .tags {
@@ -210,6 +231,14 @@
   color: var(--muted);
 }
 
+.description {
+  margin: 0;
+  color: var(--muted);
+  max-height: 140px;
+  overflow: auto;
+  line-height: 1.55;
+}
+
 .row {
   display: flex;
   gap: 6px;
@@ -221,6 +250,7 @@
   background: var(--surface);
   border-radius: 8px;
   padding: 12px;
+  margin-bottom: 12px;
   color: var(--muted);
 }
 

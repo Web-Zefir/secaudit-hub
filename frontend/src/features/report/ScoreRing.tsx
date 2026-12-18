@@ -11,7 +11,7 @@ export function ScoreRing({ score }: { score: number }) {
       </svg>
       <div className={styles.ringLabel}>
         <strong>{score}</strong>
-        <span>score</span>
+        <span>балл</span>
       </div>
     </div>
   );

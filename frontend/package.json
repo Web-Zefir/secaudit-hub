@@ -20,21 +20,24 @@
     ]
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "@radix-ui/react-dialog": "^1.1.14",
     "@radix-ui/react-scroll-area": "^1.2.9",
     "@radix-ui/react-tabs": "^1.1.12",
     "@tanstack/react-query": "^5.81.5",
     "@tanstack/react-router": "^1.125.6",
     "axios": "^1.10.0",
+    "lucide-react": "^1.93.0",
+    "pdf-lib": "^1.17.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
+    "@eslint/js": "^9.39.0",
     "@types/react": "^18.3.23",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.6.0",
-    "eslint": "^10.0.1",
+    "eslint": "^9.39.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.0.1",
@@ -43,6 +46,6 @@
     "sass": "^1.89.2",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.49.0",
-    "vite": "^6.3.5"
+    "vite": "^8.3.7"
   }
 }

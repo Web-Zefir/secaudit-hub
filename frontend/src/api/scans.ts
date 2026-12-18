@@ -1,9 +1,20 @@
-import type { CodeFile, Finding, FindingStatus, ScanJob, ScanResponse, TargetSource } from "../types/models";
+import type {
+  CodeFile,
+  Finding,
+  FindingStatus,
+  ScannerType,
+  ScanJob,
+  ScanLanguage,
+  ScanResponse,
+  TargetSource,
+} from "../types/models";
 import { http } from "./client";
 
 export interface StartScanInput {
+  scannerType: ScannerType;
   targetSource: TargetSource;
   repoUrl?: string;
+  language?: ScanLanguage;
   files?: CodeFile[];
 }
 
