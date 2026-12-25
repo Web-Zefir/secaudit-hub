@@ -1,6 +1,5 @@
 {
   "editor.formatOnSave": true,
-  "go.useLanguageServer": true,
   "go.lintTool": "golangci-lint",
   "[go]": {
     "editor.formatOnSave": true,

@@ -13,7 +13,7 @@ import { ScoreRing } from "../features/report/ScoreRing";
 import { ScanStatusPill } from "../features/scans/ScanStatus";
 import { exportPDF } from "../lib/exportPdf";
 import { exportJSON, exportMarkdown } from "../lib/exportReport";
-import { formatDuration, locationLabel, reportTitle, scannerLabel, statusLabel } from "../lib/format";
+import { formatDuration, locationLabel, reportTitle, statusLabel } from "../lib/format";
 import type { FindingStatus, ScanResponse, Severity } from "../types/models";
 
 export function ScanPage() {

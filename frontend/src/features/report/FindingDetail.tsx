@@ -81,7 +81,7 @@ export function FindingDetail({ finding, pending, onStatus }: FindingDetailProps
         </div>
         <div>
           <h3>{isSca ? "Исправление" : "Исправленный код"}</h3>
-          <pre>
+          <pre className={styles.fix}>
             <code>{fix || "Безопасная версия не указана в advisory."}</code>
           </pre>
         </div>

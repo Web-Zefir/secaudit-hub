@@ -40,3 +40,7 @@ npm-cache/
 
 # OS
 Thumbs.db
+
+# dependencies & builds
+backend/server-linux
+backend/server_linux
