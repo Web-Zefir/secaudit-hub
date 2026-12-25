@@ -125,6 +125,10 @@ func FindFiles(root, langFilter string) ([]SourceFile, error) {
 		if !matchesLang(fileLang, lang) {
 			return nil
 		}
+		lowerName := strings.ToLower(name)
+		if strings.HasSuffix(lowerName, "_test.go") || strings.HasSuffix(lowerName, "_rules.go") {
+			return nil
+		}
 		if len(files) >= 500 {
 			return fmt.Errorf("слишком много исходных файлов для SAST")
 		}
